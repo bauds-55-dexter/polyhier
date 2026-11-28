@@ -51,14 +51,101 @@ The practical effect is that agents operating over long sessions behave as thoug
 
 ---
 
-## Status
+## Architecture Overview
 
-> **Development begins 2025-11-29.**
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        Poly-Hierarchical Classifier                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  ┌─────────────────┐      ┌─────────────────┐      ┌──────────────────┐      │
+│  │   Decision      │─────▶│   Graph Store   │─────▶│    LLM/Mock      │      │
+│  │    Model        │      │   (Neo4j)       │      │    Integration   │      │
+│  └─────────────────┘      └─────────────────┘      └──────────────────┘      │
+│         │                        │                        │                 │
+│         │                        ▼                        │                 │
+│         │              ┌─────────────────┐                │                 │
+│         │              │  Classification │                │                 │
+│         │              │   Hierarchies   │                │                 │
+│         │              │ (genre, era,    │                │                 │
+│         │              │  director,      │                │                 │
+│         │              │  actor, theme)  │                │                 │
+│         │              └─────────────────┘                │                 │
+│         │                        │                        │                 │
+│         ▼                        ▼                        ▼                 │
+│  ┌─────────────────┐      ┌─────────────────┐      ┌──────────────────┐      │
+│  │  Task-driven    │      │  Poly-hierarchical │   │   API-compatible │      │
+│  │   Retrieval     │      │   Graph Storage │      │  Hot-swap Model  │      │
+│  └─────────────────┘      └─────────────────┘      └──────────────────┘      │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
 
-This repository is currently empty. Architecture, schema design, and initial implementation are forthcoming. Watch this repository for updates.
+### Components
+
+| Component | File | Description |
+|-----------|------|-------------|
+| Decision Model | `src/decision_model.py` | Determines when and what to retrieve |
+| Poly-Hierarchical Classifier | `src/classifier.py` | Orchestrates decision + storage + retrieval |
+| Graph Store | `src/graph_store.py` | Neo4j-backed storage for classification trees |
+| Mock LLM | `src/mock_llm.py` | Simulates LLM interactions for testing |
+| Movie Classifier | `src/examples/movie_classifier.py` | End-to-end demo with movie data |
+
+## Current Status
+
+✅ **Prototype complete (2025-11-28)**
+
+The end-to-end poly-hierarchical classifier is fully functional:
+
+- **Decision Model**: Simple keyword-based model with extensibility for real LLM-based decisions
+- **Graph Storage**: Neo4j 5.24 with poly-hierarchical classification trees
+- **Classification**: Movies classified across 5 hierarchies (genre, era, director, actor, theme)
+- **Retrieval**: Works with mock LLM; designed for easy hot-swap to production model
+- **Hot-swap Ready**: `MockLLMClient` interface matches production LLM API patterns
+
+### Running the Demo
+
+```bash
+# Start Neo4j (or use existing instance)
+/tmp/neo4j-community-5.24.0/bin/neo4j start
+
+# Run the demo
+cd ~/polyhier && source venv/bin/activate
+python main.py
+```
+
+### Next Steps (Starting 2025-11-29)
+
+- Replace `SimpleKeywordDecisionModel` with real decision model (prompt-based or fine-tuned)
+- Add vector embeddings for semantic search (via Neo4j vector index or external)
+- Implement actual LLM integration (OpenAI, Anthropic, etc.)
+- Add context window management for agent sessions
 
 ---
 
 ## License
 
 MIT
+
+---
+
+## Project Structure
+
+```
+polyhier/
+├── src/
+│   ├── __init__.py
+│   ├── decision_model.py        # Interface and base class for decision models
+│   ├── classifier.py            # Poly-hierarchical classifier core
+│   ├── graph_store.py           # Neo4j/Relate storage adapter
+│   ├── mock_llm.py              # Mock LLM for testing
+│   └── examples/
+│         └── movie_classifier.py
+├── tests/
+│   └── test_classifier.py
+├── data/
+│   └── movie_dataset.json
+├── config/
+│   └── config.yaml
+├── main.py                      # Entry point
+├── requirements.txt
+└── README.md
+```
