@@ -1,5 +1,5 @@
 """
-Polyhier - Context augmentation plugin for AI agents
-enabling poly-hierarchical classification with decision-driven retrieval.
+polyhier — poly-hierarchical context classifier for AI agents.
+Infinite context via persistent graph storage with relate-db.
 """
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+demo_graph/
+demo.rl
+*.rl
+team.rl
+memory.rl
