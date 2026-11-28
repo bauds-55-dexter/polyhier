@@ -61,4 +61,4 @@ This repository is currently empty. Architecture, schema design, and initial imp
 
 ## License
 
-TBD
+MIT
