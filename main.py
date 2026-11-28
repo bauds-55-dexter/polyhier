@@ -18,10 +18,12 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from src.config import cfg
 from src.store.graph import GraphStore, ClassificationNode, ContextEntry
 from src.classifier.decision import KeywordDecisionModel
 from src.classifier.engine import PolyHierClassifier
 from src.mock_llm.client import MockLLM, MOVIE_DATASET
+from src.llm.factory import make_llm
 
 from src.agents.hermes.integration.agent import HermesAgent, patch_hermes_client
 from src.agents.pi.integration.agent import PiAgent, patch_pi_client
@@ -151,17 +153,18 @@ def main() -> None:
 
     # ── Setup ──────────────────────────────────────────────────────────────
     section("1. Initialising relate graph store")
-    store = GraphStore("./demo_graph")
-    print("  ✓ Store open: ./demo_graph (directory store)")
+    print(cfg.summary())
+    store = GraphStore(cfg.store_path)
+    print(f"  ✓ Store open: {cfg.store_path}")
 
-    mock_llm  = MockLLM(model_name="hermes-3-70b")
+    llm       = make_llm()       # OpenRouterLLM if key set, MockLLM otherwise
     decision  = KeywordDecisionModel()
-    classifier = PolyHierClassifier(store, decision, mock_llm)
+    classifier = PolyHierClassifier(store, decision, llm)
 
     section("2. Seeding hierarchies + movie dataset")
     setup_hierarchies(store)
     print(f"  ✓ Hierarchies: genre, era, director, theme")
-    seed_movies(store, mock_llm)
+    seed_movies(store, llm)
     print(f"  ✓ Seeded {len(MOVIE_DATASET)} movies → {store.count_entries()} graph entries")
 
     # ── Hermes integration — fork (HermesAgent) ───────────────────────────
@@ -265,8 +268,8 @@ def main() -> None:
     section("Summary")
     total = store.count_entries()
     print(f"  Graph entries total : {total}")
-    print(f"  LLM classify calls  : {len(mock_llm.call_log)}")
-    print(f"  Store path          : ./demo.rl")
+    print(f"  LLM provider        : {'openrouter' if cfg.has_openrouter else 'mock'}")
+    print(f"  Store path          : {cfg.store_path}")
     print()
 
     store.close()
@@ -277,6 +280,7 @@ if __name__ == "__main__":
     import os
     import shutil
     # Clean up previous demo store so the demo is repeatable
-    if os.path.exists("./demo_graph"):
-        shutil.rmtree("./demo_graph")
+    store_path = cfg.store_path
+    if os.path.exists(store_path):
+        shutil.rmtree(store_path)
     main()

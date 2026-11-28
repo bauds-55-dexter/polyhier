@@ -7,3 +7,4 @@ demo.rl
 *.rl
 team.rl
 memory.rl
+.env
