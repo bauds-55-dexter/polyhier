@@ -105,7 +105,7 @@ class OpenRouterLLM:
         timeout: float = 30.0,
     ):
         self._api_key  = api_key or cfg.openrouter_api_key
-        self._model    = model   or cfg.openrouter_classify_model
+        self._model    = model   or cfg.openrouter_model
         self._base_url = cfg.openrouter_base_url.rstrip("/")
         self._timeout  = timeout
         self._headers  = {
