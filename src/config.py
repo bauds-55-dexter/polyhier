@@ -6,23 +6,21 @@ Loading order (each step overrides the previous):
   2. .env file in the working directory (if present — never required)
   3. Real environment variables
 
-This means a .env file works for local development while CI/production
-sets variables directly in the environment. No config file format to
-maintain, no parser to break.
+Required for live LLM classification — set ONE provider's vars:
 
-Required for live LLM classification — set ONE of:
-  POLYHIER_OPENROUTER_API_KEY   Your OpenRouter API key (https://openrouter.ai/keys)
-  POLYHIER_OLLAMA_API_KEY       Your Ollama cloud API key (https://ollama.com)
+  OpenRouter:
+    POLYHIER_OPENROUTER_API_KEY   key from https://openrouter.ai/keys
+    POLYHIER_OPENROUTER_MODEL     optional, default: nousresearch/hermes-3-llama-3.1-70b
 
-For Ollama you must also set:
-  POLYHIER_OLLAMA_MODEL         e.g. llama3.2, mistral, hermes3  (no default — model
-                                 availability depends on your Ollama account)
+  Ollama cloud:
+    OLLAMA_API_KEY                key from https://ollama.com/settings/keys
+    POLYHIER_OLLAMA_MODEL         required, e.g. llama3.2 — no default
 
 Provider selection (auto-detect, in priority order):
-  1. POLYHIER_LLM_PROVIDER env var (explicit override: "openrouter" | "ollama" | "mock")
+  1. POLYHIER_LLM_PROVIDER env var  — explicit: "openrouter" | "ollama" | "mock"
   2. POLYHIER_OPENROUTER_API_KEY set → openrouter
-  3. POLYHIER_OLLAMA_API_KEY set    → ollama
-  4. fallback                       → mock
+  3. POLYHIER_OLLAMA_MODEL set       → ollama
+  4. fallback                        → mock (no API calls, for testing)
 
 Usage
 -----
@@ -37,19 +35,17 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Load .env if present — silently a no-op if the file doesn't exist
 try:
     from dotenv import load_dotenv
     load_dotenv(dotenv_path=Path(".env"), override=False)
 except ImportError:
-    pass   # dotenv is optional; if not installed, only real env vars apply
+    pass
 
 
 @dataclass(frozen=True)
 class Config:
-    # ── Provider selection (explicit override) ─────────────────────────────
-    # Set to "openrouter", "ollama", or "mock" to force a specific provider.
-    # Leave unset for auto-detection based on which keys are present.
+    # ── Provider selection ─────────────────────────────────────────────────
+    # Explicit override. Leave unset for auto-detection.
     llm_provider: str | None = field(
         default_factory=lambda: os.getenv("POLYHIER_LLM_PROVIDER")
     )
@@ -77,21 +73,26 @@ class Config:
         default_factory=lambda: os.getenv("POLYHIER_SITE_NAME", "polyhier")
     )
 
-    # ── Ollama ─────────────────────────────────────────────────────────────
-    # Ollama cloud: https://api.ollama.com  (OpenAI-compatible)
-    # Local Ollama: set POLYHIER_OLLAMA_BASE_URL=http://localhost:11434/v1
-    #               and leave POLYHIER_OLLAMA_API_KEY unset (or set to "ollama").
+    # ── Ollama cloud ───────────────────────────────────────────────────────
+    # Cloud endpoint: https://ollama.com/v1  (OpenAI-compatible)
+    # Local endpoint: http://localhost:11434/v1  (set POLYHIER_OLLAMA_BASE_URL)
+    #
+    # Key uses Ollama's own env var name (OLLAMA_API_KEY, no POLYHIER_ prefix)
+    # so existing exports work without renaming. Cloud requires a key; local
+    # Ollama ignores it (pass any string or omit).
+    #
+    # Model has NO default — availability depends on your account/local pulls.
+    # Browse cloud models: https://ollama.com/search?c=cloud
     ollama_api_key: str | None = field(
-        default_factory=lambda: os.getenv("POLYHIER_OLLAMA_API_KEY")
+        default_factory=lambda: os.getenv("OLLAMA_API_KEY")
     )
-    # No default — model availability depends on your Ollama account / local pulls.
     ollama_model: str | None = field(
         default_factory=lambda: os.getenv("POLYHIER_OLLAMA_MODEL")
     )
     ollama_base_url: str = field(
         default_factory=lambda: os.getenv(
             "POLYHIER_OLLAMA_BASE_URL",
-            "https://api.ollama.com/v1",
+            "https://ollama.com/v1",
         )
     )
 
@@ -132,7 +133,7 @@ class Config:
 
     @property
     def has_ollama(self) -> bool:
-        # Key may be absent for local Ollama; model must always be explicit.
+        # Model is the hard requirement; key is optional for local.
         return bool(self.ollama_model)
 
     def assert_openrouter(self) -> None:
@@ -150,12 +151,13 @@ class Config:
                 "POLYHIER_OLLAMA_MODEL is not set.\n"
                 "  • Add it to your .env file:  POLYHIER_OLLAMA_MODEL=llama3.2\n"
                 "  • Or export it:              export POLYHIER_OLLAMA_MODEL=llama3.2\n"
-                "  • Available models:          https://ollama.com/library\n"
-                "  • For cloud access also set: POLYHIER_OLLAMA_API_KEY=<your-key>"
+                "  • Browse cloud models:       https://ollama.com/search?c=cloud\n"
+                "  • For cloud also set:        OLLAMA_API_KEY=<your-key>\n"
+                "  • Get a key at:              https://ollama.com/settings/keys"
             )
 
     def summary(self) -> str:
-        """Human-readable config summary — API keys are masked."""
+        """Human-readable config summary — keys are masked to first 8 chars."""
         def _mask(v: str | None) -> str:
             return f"{v[:8]}…" if v else "not set"
 
@@ -167,7 +169,7 @@ class Config:
             f"  POLYHIER_OPENROUTER_MODEL    : {self.openrouter_model}\n"
             f"  POLYHIER_OPENROUTER_BASE_URL : {self.openrouter_base_url}\n"
             f"  --- Ollama ---\n"
-            f"  POLYHIER_OLLAMA_API_KEY      : {_mask(self.ollama_api_key)}\n"
+            f"  OLLAMA_API_KEY               : {_mask(self.ollama_api_key)}\n"
             f"  POLYHIER_OLLAMA_MODEL        : {self.ollama_model or 'not set'}\n"
             f"  POLYHIER_OLLAMA_BASE_URL     : {self.ollama_base_url}\n"
             f"  --- Store / Proxy ---\n"

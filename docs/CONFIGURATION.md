@@ -69,9 +69,9 @@ llm = make_llm("mock")         # always MockLLM
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `POLYHIER_OLLAMA_MODEL` | **Yes (for Ollama)** | — | Model name, e.g. `llama3.2`, `mistral`, `hermes3`. **No default** — must be set explicitly. See [ollama.com/library](https://ollama.com/library). |
-| `POLYHIER_OLLAMA_API_KEY` | Cloud only | — | API key for Ollama cloud. Omit for local Ollama. |
-| `POLYHIER_OLLAMA_BASE_URL` | No | `https://api.ollama.com/v1` | Set to `http://localhost:11434/v1` for local Ollama. |
+| `OLLAMA_API_KEY` | Cloud only | — | API key from [ollama.com/settings/keys](https://ollama.com/settings/keys). Uses Ollama's own env var name — no `POLYHIER_` prefix — so existing exports work as-is. Omit for local Ollama. |
+| `POLYHIER_OLLAMA_MODEL` | **Yes (for Ollama)** | — | Model name, e.g. `llama3.2`, `gemma4:31b`, `mistral`. **No default** — must be set explicitly. Browse cloud models at [ollama.com/search?c=cloud](https://ollama.com/search?c=cloud). |
+| `POLYHIER_OLLAMA_BASE_URL` | No | `https://ollama.com/v1` | Set to `http://localhost:11434/v1` for local Ollama. |
 
 Ollama requires an explicit model because there is no sensible universal default — available models depend entirely on what you've pulled locally or have access to on Ollama cloud.
 
@@ -111,7 +111,7 @@ python main.py
 
 ### Ollama cloud
 ```bash
-export POLYHIER_OLLAMA_API_KEY=sk-...
+export OLLAMA_API_KEY=<your-key>
 export POLYHIER_OLLAMA_MODEL=llama3.2
 python main.py
 ```
@@ -120,7 +120,7 @@ python main.py
 ```bash
 export POLYHIER_OLLAMA_MODEL=llama3.2
 export POLYHIER_OLLAMA_BASE_URL=http://localhost:11434/v1
-# POLYHIER_OLLAMA_API_KEY not needed for local
+# OLLAMA_API_KEY not needed for local
 python main.py
 ```
 
@@ -163,11 +163,12 @@ Headers: `Authorization: Bearer sk-or-v1-...`, optionally `HTTP-Referer` and `X-
     {"role": "system", "content": "<classification prompt>"},
     {"role": "user",   "content": "Classify this text:\n\n<text>"}
   ],
-  "format": "json",
-  "stream": false
+  "response_format": {"type": "json_object"},
+  "temperature": 0
 }
 ```
-Headers: `Authorization: Bearer <key>` for cloud; omitted for local.
+Headers: `Authorization: Bearer <OLLAMA_API_KEY>` for cloud; omitted for local.
+Endpoint: `https://ollama.com/v1/chat/completions` (cloud) or `http://localhost:11434/v1/chat/completions` (local).
 
 Both return the same response shape:
 ```json

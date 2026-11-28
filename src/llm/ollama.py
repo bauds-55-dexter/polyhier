@@ -1,30 +1,33 @@
 """
-Ollama LLM client for poly-hierarchical classification.
+Ollama cloud LLM client for poly-hierarchical classification.
 
-Supports both Ollama Cloud and local Ollama — they expose the same
-OpenAI-compatible /v1/chat/completions endpoint.
+Ollama cloud exposes an OpenAI-compatible API at https://ollama.com/v1.
+A local Ollama server is NOT required — this is direct cloud access.
 
-  Ollama Cloud  → https://api.ollama.com/v1   (requires POLYHIER_OLLAMA_API_KEY)
-  Local Ollama  → http://localhost:11434/v1    (no key needed)
+Docs: https://docs.ollama.com/cloud/api
+OpenAI-compat ref: https://docs.ollama.com/api/openai-compatibility
 
 Required env vars
 -----------------
-  POLYHIER_OLLAMA_MODEL      Model name, e.g. llama3.2, mistral, hermes3
-                              There is NO default — model availability depends
-                              on what you've pulled locally or have access to
-                              on Ollama cloud. This must always be set explicitly.
+  OLLAMA_API_KEY          Your Ollama API key.
+                           Create one at https://ollama.com/settings/keys.
+                           Ollama's own convention — no POLYHIER_ prefix.
+
+  POLYHIER_OLLAMA_MODEL   Model to use for classification, e.g. llama3.2,
+                           gemma4:31b, mistral. No default — availability
+                           depends on your account. Browse cloud models at
+                           https://ollama.com/search?c=cloud
 
 Optional env vars
 -----------------
-  POLYHIER_OLLAMA_API_KEY    API key for Ollama cloud. Leave unset for local.
-  POLYHIER_OLLAMA_BASE_URL   Default: https://api.ollama.com/v1
-                              Override to http://localhost:11434/v1 for local.
+  POLYHIER_OLLAMA_BASE_URL  Default: https://ollama.com/v1
+                             Override to http://localhost:11434/v1 for local.
 
-Wire format (OpenAI-compatible)
---------------------------------
+Wire format (OpenAI-compatible /v1/chat/completions)
+----------------------------------------------------
 Request:
-  POST https://api.ollama.com/v1/chat/completions
-  Authorization: Bearer <POLYHIER_OLLAMA_API_KEY>   (cloud only)
+  POST https://ollama.com/v1/chat/completions
+  Authorization: Bearer <OLLAMA_API_KEY>
   Content-Type: application/json
 
   {
@@ -33,8 +36,8 @@ Request:
       {"role": "system", "content": "<classification prompt>"},
       {"role": "user",   "content": "Classify this text:\\n\\n<text>"}
     ],
-    "format": "json",
-    "stream": false
+    "response_format": {"type": "json_object"},
+    "temperature": 0
   }
 
 Response:
@@ -50,9 +53,6 @@ Response:
     }],
     "usage": {"prompt_tokens": 180, "completion_tokens": 18, "total_tokens": 198}
   }
-
-Note: Ollama uses "format": "json" rather than OpenAI's response_format object.
-Both instruct the model to return valid JSON only.
 """
 
 from __future__ import annotations
@@ -82,15 +82,15 @@ Example output:
 
 class OllamaLLM:
     """
-    Live LLM classifier backed by Ollama (cloud or local).
+    Live LLM classifier backed by Ollama cloud.
 
-    Implements the same .classify() interface as MockLLM and OpenRouterLLM,
-    so it's a drop-in replacement inside PolyHierClassifier.
+    Implements the same .classify() interface as MockLLM and OpenRouterLLM —
+    drop-in replacement inside PolyHierClassifier.
 
     Parameters
     ----------
     model    : Model name override. Normally set via POLYHIER_OLLAMA_MODEL.
-    api_key  : Key override. Normally set via POLYHIER_OLLAMA_API_KEY.
+    api_key  : Key override. Normally set via OLLAMA_API_KEY.
     base_url : URL override. Normally set via POLYHIER_OLLAMA_BASE_URL.
     timeout  : HTTP timeout in seconds.
     """
@@ -108,7 +108,6 @@ class OllamaLLM:
         self._base_url = (base_url or cfg.ollama_base_url).rstrip("/")
         self._timeout  = timeout
 
-        # Cloud requires Bearer auth; local Ollama ignores the header.
         resolved_key = api_key or cfg.ollama_api_key
         headers: dict[str, str] = {"Content-Type": "application/json"}
         if resolved_key:
@@ -121,19 +120,15 @@ class OllamaLLM:
         )
 
     def classify(self, text: str, hierarchies: list[str]) -> dict[str, str]:
-        """
-        Classify text into poly-hierarchical tags via Ollama.
-
-        Returns dict of hierarchy → node_id.
-        """
+        """Classify text into poly-hierarchical tags via Ollama cloud."""
         payload = {
             "model":   self._model,
             "messages": [
                 {"role": "system", "content": self._build_system_prompt(hierarchies)},
                 {"role": "user",   "content": f"Classify this text:\n\n{text}"},
             ],
-            "format": "json",   # Ollama-specific JSON mode
-            "stream": False,
+            "response_format": {"type": "json_object"},
+            "temperature": 0,
         }
 
         log.debug("Ollama classify: model=%s text=%r", self._model, text[:60])
