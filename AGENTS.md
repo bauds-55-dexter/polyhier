@@ -2,7 +2,7 @@
 
 ## What is polyhier?
 
-polyhier gives language-model agents infinite effective context by classifying every message into a set of overlapping hierarchies (genre, theme, topic, tone, …) and storing the result as a graph node in **relate-db**, a file-embedded Cypher graph database that ships inside your process. When a new message arrives, a decision model checks whether prior context is relevant; if it is, matching nodes are retrieved from the graph and injected into the next prompt. No vector database, no external service — just a directory on disk.
+polyhier gives language-model agents infinite effective context by classifying every message into a set of overlapping hierarchies (genre, theme, topic, tone, …) and storing the result as a graph node in **[relate](https://relatedb.ai)**, an open-source embedded Cypher graph database that runs inside your process with no server or signup required. When a new message arrives, a decision model checks whether prior context is relevant; if it is, matching nodes are retrieved from the graph and injected into the next prompt. No vector database, no external service — just a directory on disk.
 
 ---
 
@@ -64,7 +64,7 @@ python main.py
 
 ---
 
-## relate-db notes
+## [relate](https://relatedb.ai) notes
 
 - **Embedded** — no server process to start. The database is a directory on disk.
 - **Concurrency** — multiple read-only connections can open simultaneously alongside a single writer. The writer is pinned to one thread via `ThreadPoolExecutor(max_workers=1)`.

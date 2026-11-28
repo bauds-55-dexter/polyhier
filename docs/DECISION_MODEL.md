@@ -145,4 +145,4 @@ The second argument to `PolyHierClassifier` is any object that satisfies the `De
 
 ## Important: node_ids must exist in the graph
 
-`node_ids` values in a `RetrievalDecision` are matched against `HierarchyNode.id` properties stored in relate-db. If a node_id does not exist the search returns no results for that node — it is not an error, but it silently retrieves nothing. Seed the hierarchy nodes you need via `GraphStore` before they appear in decisions. The demo in `main.py` seeds a default set on startup.
+`node_ids` values in a `RetrievalDecision` are matched against `HierarchyNode.id` properties stored in the [relate](https://relatedb.ai) graph. If a node_id does not exist the search returns no results for that node — it is not an error, but it silently retrieves nothing. Seed the hierarchy nodes you need via `GraphStore` before they appear in decisions. The demo in `main.py` seeds a default set on startup.

@@ -36,7 +36,7 @@ store assistant reply  →  GraphStore.store_entry()
 
 | Component | File | Responsibility |
 |---|---|---|
-| `GraphStore` | `src/store/graph.py` | Read/write relate-db; manage nodes and edges |
+| `GraphStore` | `src/store/graph.py` | Read/write [relate](https://relatedb.ai) graph; manage nodes and edges |
 | `PolyHierClassifier` | `src/classifier/engine.py` | Orchestrate classify → store → decide → search |
 | `DecisionModel` (ABC) | `src/classifier/decision.py` | Decide whether and what to retrieve |
 | `KeywordDecisionModel` | `src/classifier/decision.py` | Built-in keyword-based decision implementation |
@@ -86,7 +86,7 @@ CREATE (root:HierarchyRoot)-[:HAS_LEVEL]->(node:HierarchyNode)
 
 ---
 
-## relate-db threading model
+## [relate](https://relatedb.ai) threading model
 
 - **Connections are thread-affine.** A connection opened on thread A must not be used on thread B.
 - **Writer** — `GraphStore` pins all write operations to a single background thread using `ThreadPoolExecutor(max_workers=1)`. Callers `await` or `.result()` on the returned future.
